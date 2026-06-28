@@ -1,0 +1,198 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>AlphaBot | CodeAlpha Chatbot</title>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet"/>
+  <link href="{{ url_for('static', filename='css/style.css') }}" rel="stylesheet"/>
+</head>
+<body>
+
+<nav class="navbar">
+  <div class="nav-inner">
+    <div class="nav-logo">🤖 <span>Alpha</span>Bot</div>
+    <div class="nav-status"><span class="dot"></span> Online</div>
+    <div class="nav-badge">CodeAlpha Internship</div>
+  </div>
+</nav>
+
+<div class="app-wrap">
+
+  <!-- SIDEBAR -->
+  <div class="sidebar">
+    <div class="bot-profile">
+      <div class="bot-avatar">🤖</div>
+      <div class="bot-name">AlphaBot</div>
+      <div class="bot-desc">Rule-based AI Assistant</div>
+      <div class="bot-online"><span class="dot"></span> Always Online</div>
+    </div>
+
+    <div class="divider"></div>
+
+    <div class="sidebar-title">Quick Replies</div>
+    <div class="quick-btns">
+      <button class="qbtn" onclick="sendQuick('Hello!')">👋 Hello</button>
+      <button class="qbtn" onclick="sendQuick('How are you?')">😊 How are you?</button>
+      <button class="qbtn" onclick="sendQuick('Tell me a joke')">😂 Joke</button>
+      <button class="qbtn" onclick="sendQuick('What time is it?')">⏰ Time</button>
+      <button class="qbtn" onclick="sendQuick('What is today date?')">📅 Date</button>
+      <button class="qbtn" onclick="sendQuick('Tell me a tech fact')">💡 Tech Fact</button>
+      <button class="qbtn" onclick="sendQuick('What is AI?')">🤖 AI Info</button>
+      <button class="qbtn" onclick="sendQuick('Tips for beginners')">🎯 Dev Tips</button>
+      <button class="qbtn" onclick="sendQuick('What is the best language?')">🏆 Best Language</button>
+      <button class="qbtn" onclick="sendQuick('What can you do?')">❓ Help</button>
+      <button class="qbtn" onclick="sendQuick('Goodbye!')">👋 Bye</button>
+    </div>
+
+    <div class="divider"></div>
+
+    <div class="sidebar-title">About</div>
+    <div class="about-info">
+      <div class="about-item">🐍 Built with Python</div>
+      <div class="about-item">🌐 Powered by Flask</div>
+      <div class="about-item">🧠 Rule-based Logic</div>
+      <div class="about-item">💬 if-elif-else</div>
+    </div>
+  </div>
+
+  <!-- CHAT AREA -->
+  <div class="chat-area">
+
+    <div class="chat-header">
+      <div class="ch-left">
+        <div class="ch-avatar">🤖</div>
+        <div>
+          <div class="ch-name">AlphaBot</div>
+          <div class="ch-sub">CodeAlpha Rule-Based Chatbot</div>
+        </div>
+      </div>
+      <button class="btn-clear" onclick="clearChat()">🗑 Clear Chat</button>
+    </div>
+
+    <div class="messages" id="messages">
+      <div class="msg bot-msg">
+        <div class="msg-avatar">🤖</div>
+        <div class="msg-content">
+          <div class="msg-bubble">
+            👋 Hi! I'm <strong>AlphaBot</strong> — your CodeAlpha AI Assistant!<br/><br/>
+            Try saying: <em>hello, how are you, tell me a joke, tech fact, AI info, tips, bye</em> 😊
+          </div>
+          <div class="msg-time">Just now</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="input-area">
+      <div class="input-wrap">
+        <input
+          type="text"
+          id="user-input"
+          class="chat-input"
+          placeholder="Type a message..."
+          onkeydown="if(event.key==='Enter') sendMessage()"
+          autocomplete="off"
+        />
+        <button class="btn-send" onclick="sendMessage()">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
+            <line x1="22" y1="2" x2="11" y2="13"></line>
+            <polygon points="22 2 15 22 11 13 2 9 22 2"></polygon>
+          </svg>
+        </button>
+      </div>
+      <div class="input-hint">Press Enter or click Send to chat</div>
+    </div>
+
+  </div>
+</div>
+
+<script>
+  function sendMessage() {
+    var input = document.getElementById("user-input");
+    var msg   = input.value.trim();
+    if (!msg) return;
+
+    appendMessage(msg, "user");
+    input.value = "";
+    input.focus();
+    showTyping();
+
+    fetch("/chat", {
+      method:  "POST",
+      headers: {"Content-Type": "application/json"},
+      body:    JSON.stringify({message: msg})
+    })
+    .then(function(res) { return res.json(); })
+    .then(function(data) {
+      hideTyping();
+      appendMessage(data.response, "bot", data.timestamp);
+    })
+    .catch(function() {
+      hideTyping();
+      appendMessage("Oops! Something went wrong 😅", "bot");
+    });
+  }
+
+  function sendQuick(msg) {
+    document.getElementById("user-input").value = msg;
+    sendMessage();
+  }
+
+  function appendMessage(text, sender, time) {
+    var messages = document.getElementById("messages");
+    var div      = document.createElement("div");
+    div.className = "msg " + (sender === "user" ? "user-msg" : "bot-msg");
+
+    var now = time || new Date().toLocaleTimeString("en-US", {hour:"2-digit", minute:"2-digit"});
+
+    if (sender === "bot") {
+      div.innerHTML =
+        '<div class="msg-avatar">🤖</div>' +
+        '<div class="msg-content">' +
+          '<div class="msg-bubble">' + text + '</div>' +
+          '<div class="msg-time">' + now + '</div>' +
+        '</div>';
+    } else {
+      div.innerHTML =
+        '<div class="msg-content">' +
+          '<div class="msg-bubble">' + text + '</div>' +
+          '<div class="msg-time">' + now + '</div>' +
+        '</div>' +
+        '<div class="msg-avatar user-av">👤</div>';
+    }
+
+    messages.appendChild(div);
+    messages.scrollTop = messages.scrollHeight;
+  }
+
+  function showTyping() {
+    var messages = document.getElementById("messages");
+    var div      = document.createElement("div");
+    div.className = "msg bot-msg";
+    div.id = "typing-indicator";
+    div.innerHTML =
+      '<div class="msg-avatar">🤖</div>' +
+      '<div class="msg-content"><div class="msg-bubble typing"><span></span><span></span><span></span></div></div>';
+    messages.appendChild(div);
+    messages.scrollTop = messages.scrollHeight;
+  }
+
+  function hideTyping() {
+    var t = document.getElementById("typing-indicator");
+    if (t) t.remove();
+  }
+
+  function clearChat() {
+    var messages = document.getElementById("messages");
+    messages.innerHTML =
+      '<div class="msg bot-msg">' +
+        '<div class="msg-avatar">🤖</div>' +
+        '<div class="msg-content">' +
+          '<div class="msg-bubble">Chat cleared! 🗑 Let\'s start fresh. How can I help you? 😊</div>' +
+          '<div class="msg-time">Just now</div>' +
+        '</div>' +
+      '</div>';
+  }
+</script>
+</body>
+</html>
